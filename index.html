@@ -174,7 +174,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
 <div class="toast" id="toast"><span id="toT"></span><button id="toB">되돌리기</button></div>
 <script>
 window.onerror=(m,s,l,c)=>{if(/^Script error/.test(m))return;const e=document.getElementById('err');e.style.display='block';e.textContent='⚠️ 오류가 났어요. 이 화면을 캡처해서 보내주세요.\n'+m+' ('+l+':'+c+')';setTimeout(()=>e.style.display='none',9000)};
-const APPVER='20261025d';
+const APPVER='20261105a';
 const DBR='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const DB=DBR+'family_trip/',IMGDB=DBR+'family_trip_img/';
 const LK='family_trip_v1';
@@ -324,7 +324,7 @@ const Lf=window.L;
 function L_map(el,c,z){const m=Lf.map(el,{zoomControl:true,attributionControl:true}).setView(c,z);Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);setTimeout(()=>m.invalidateSize(),200);return m}
 
 /* 사진 */
-function photoField(v){v.ph=v.ph||[];return`<div class="f"><label>사진</label><div class="ph" id="phB"></div><input type="file" id="phF" accept="image/*" multiple hidden></div>`}
+function photoField(v,lb='사진'){v.ph=v.ph||[];return`<div class="f"><label>${lb}</label><div class="ph" id="phB"></div><input type="file" id="phF" accept="image/*" multiple hidden></div>`}
 function bindPhoto(v){const draw=()=>{$('#phB').innerHTML=v.ph.map((p,i)=>`<div class="p"><img src="${p.th}" alt=""><button data-pd="${i}">✕</button></div>`).join('')+(v.ph.length<8?'<button class="pa" id="phA">📷</button>':'');
     $$('#phB [data-pd]').forEach(b=>b.onclick=()=>{v.ph.splice(+b.dataset.pd,1);draw()});if($('#phA'))$('#phA').onclick=()=>$('#phF').click()};
   $('#phF').onchange=async e=>{for(const f of [...e.target.files].slice(0,8-v.ph.length)){try{const img=await loadImg(f);const th=shrink(img,220,.7);let big,mx=1400,q=.78;do{big=shrink(img,mx,q);mx-=200;q-=.05}while(big.length>680000&&mx>500);
@@ -439,11 +439,12 @@ function rMoney(){const es_=Object.entries(T.money).filter(([k,v])=>v).sort((a,b
     const pp={};es_.forEach(([k,v])=>{if(v.who)pp[v.who]=(pp[v.who]||0)+toKRW(v)});if(Object.keys(pp).length>1)h+='<div class="note" style="margin-top:8px">💳 '+Object.entries(pp).map(([w,v])=>esc(w)+' '+won(v)).join(' · ')+'</div>'}
   h+='</div><button class="add" id="addM">＋ 쓴 돈 적기</button>';
   let last='';for(const [k,v] of es_){if(v.d!==last){last=v.d;h+=`<div class="sec">${v.d?esc(dlabel(v.d)):'날짜 없음'}</div>`}
-    h+=`<div class="row" data-em="${k}"><div class="tx"><b>${esc(v.t||v.cat)}</b><div class="by">${esc(v.cat||'')}${v.who?' · '+esc(v.who)+' 냄':''}</div></div><div style="text-align:right"><b>${won(toKRW(v))}</b>${v.cur!=='KRW'?`<div class="by">${v.cur==='VND'?vnd(v.amt):'$'+v.amt}</div>`:''}</div></div>`}
+    h+=`<div class="row" data-em="${k}"><div class="tx"><b>${esc(v.t||v.cat)}</b><div class="by">${esc(v.cat||'')}${v.who?' · '+esc(v.who)+' 냄':''}${v.ph&&v.ph.length?' · 🧾':''}</div>${thumbs(v)}</div><div style="text-align:right"><b>${won(toKRW(v))}</b>${v.cur!=='KRW'?`<div class="by">${v.cur==='VND'?vnd(v.amt):'$'+v.amt}</div>`:''}</div></div>`}
   $('#m').innerHTML=h;
   const cv=()=>{$('#cvO').textContent='≈ '+won(parseAmt($('#cv').value)*rate())};$('#cv').oninput=cv;
   $$('[data-q]').forEach(b=>b.onclick=()=>{$('#cv').value=(+b.dataset.q).toLocaleString('ko-KR');cv()});
-  $('#rtU').onclick=()=>fetchRate(true);$('#addM').onclick=()=>editMoney(null);$$('[data-em]').forEach(r=>r.onclick=()=>editMoney(r.dataset.em))}
+  $('#rtU').onclick=()=>fetchRate(true);$('#addM').onclick=()=>editMoney(null);$$('[data-em]').forEach(r=>r.onclick=()=>editMoney(r.dataset.em));
+  $$('#m [data-img]').forEach(i=>i.onclick=e=>{e.stopPropagation();showImg(i.dataset.img,i.src)})}
 async function fetchRate(show){try{const r=await fetch('https://open.er-api.com/v6/latest/VND');const j=await r.json();const k=j.rates&&j.rates.KRW;if(k>0.02&&k<0.2){L.rate=k;saveL();if(T&&Math.abs((T.trip.rate||0)-k)/k>0.003)put('trip/rate',+k.toFixed(6));const u=j.rates.USD;if(u)put('trip/usd',Math.round(k/u));if(show)toast('환율을 새로 받았어요');if(S.tab==='money')render()}}catch(e){if(show)toast('인터넷이 안 돼서 저장된 환율을 써요')}}
 function editMoney(k){const v=k?clone(T.money[k]):{cur:'VND',cat:'식비',who:me(),d:days().includes(today())?today():curDay(),t:''};const prev=k?clone(T.money[k]):null;
   sheet(`<h3>${k?'✏️ 지출 고치기':'💰 쓴 돈 적기'}<button class="x" data-x>✕</button></h3>
@@ -453,10 +454,11 @@ function editMoney(k){const v=k?clone(T.money[k]):{cur:'VND',cat:'식비',who:me
   <div class="f"><label>내용</label><input id="mN" value="${esc(v.t||'')}" placeholder="예: 분꽈이 점심"></div>
   <div class="two"><div class="f"><label>누가 냈나요?</label><select id="mW">${members().map(m=>`<option ${m===v.who?'selected':''}>${esc(m)}</option>`).join('')}</select></div>
   <div class="f"><label>날짜</label><select id="mD">${days().map(x=>`<option value="${x}" ${x===v.d?'selected':''}>${dlabel(x)}</option>`).join('')}</select></div></div>
+  ${photoField(v,'🧾 영수증 사진')}
   <div class="btns">${k?'<button class="btn d" id="mDel">🗑️</button>':''}<button class="btn" data-x>취소</button><button class="btn p" id="mSv">저장</button></div>`);
   const seg=(id,key)=>{$$('#'+id+' button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v[key]);b.onclick=()=>{v[key]=b.dataset.v;seg(id,key);kk()}})};
   const kk=()=>{const a=parseAmt($('#mA').value);$('#mK').textContent=a?'≈ '+won(toKRW({amt:a,cur:v.cur})):''};
-  seg('mC','cur');seg('mT','cat');$('#mA').oninput=kk;kk();
+  seg('mC','cur');seg('mT','cat');$('#mA').oninput=kk;kk();bindPhoto(v);
   $('#mSv').onclick=()=>{const a=parseAmt($('#mA').value);if(!a){$('#mA').focus();return}const nv={...v,amt:a,t:$('#mN').value.trim(),who:$('#mW').value,d:$('#mD').value,by:me(),at:Date.now()};const id=k||uid();put('money/'+id,nv);closeSheet();toast(k?'저장했어요':'적었어요',()=>put('money/'+id,prev))};
   if(k)$('#mDel').onclick=()=>{del('money',k);closeSheet()}}
 
