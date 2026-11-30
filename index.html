@@ -160,6 +160,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
 .mc.out{visibility:hidden}
 .mc.on{background:var(--dcol);color:#fff}.mc.on .dn{color:#fff!important}
 .mc.td{box-shadow:inset 0 0 0 2px #ffb703}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 2px 2px;font-size:calc(12px*var(--fs));font-weight:700;color:var(--ink)}.mleg span{display:inline-flex;align-items:center;gap:4px}.mleg i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .mc .dot{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--dcol)}
 .mc.on .dot{background:#fff}
 .fold{display:block;width:100%;text-align:center;font-size:calc(12.5px*var(--fs));color:var(--mut);font-weight:700;padding:6px 0 0}
@@ -233,7 +234,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
 <div class="toast" id="toast"><span id="toT"></span><button id="toB">되돌리기</button></div>
 <script>
 window.onerror=(m,s,l,c)=>{if(/^Script error/.test(m))return;const e=document.getElementById('err');e.style.display='block';e.textContent='⚠️ 오류가 났어요. 이 화면을 캡처해서 보내주세요.\n'+m+' ('+l+':'+c+')';setTimeout(()=>e.style.display='none',9000)};
-const APPVER='20261130b';
+const APPVER='20261130c';
 const DBR='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const DB=DBR+'family_trip/',IMGDB=DBR+'family_trip_img/';
 const LK='family_trip_v1';
@@ -286,7 +287,12 @@ const today=()=>ds(new Date());
 function pd(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 function days(){const tr=T.trip;if(!tr.start)return[];const out=[];let d=pd(tr.start);const e=pd(tr.end||tr.start);let g=0;while(d<=e&&g++<40){out.push(ds(d));d.setDate(d.getDate()+1)}return out}
 function dlabel(s){const d=pd(s);return (d.getMonth()+1)+'/'+d.getDate()+' ('+WD[d.getDay()]+')'}
-function dcol(s){const i=days().indexOf(s);return DCOL[(i<0?0:i)%DCOL.length]}
+const ACOL=['#3a8ee6','#f0794f','#2bae66','#8b5cf6','#c2489a','#e0a100','#14a3a3'];
+function stayArea(d){const s=stayOn(d)||Object.entries(T.places).find(([k,p])=>p&&p.cat==='stay'&&p.dout===d);return s&&s[1].area||''}
+function areaList(){const o=[];Object.values(T.places).filter(p=>p&&p.cat==='stay'&&p.din&&p.area).sort((a,b)=>a.din<b.din?-1:a.din>b.din?1:0).forEach(p=>{if(!o.includes(p.area))o.push(p.area)});return o}
+function acol(a){const i=areaList().indexOf(a);return i<0?null:ACOL[i%ACOL.length]}
+function dcol(s){const a=stayArea(s),c=a&&acol(a);if(c)return c;if(areaList().length)return '#94a3b8';const i=days().indexOf(s);return DCOL[(i<0?0:i)%DCOL.length]}
+function aLegend(){const l=areaList();return l.length?'<div class="mleg">'+l.map(a=>`<span><i style="background:${acol(a)}"></i>${esc(a)}</span>`).join('')+'</div>':''}
 function ago(at){if(!at)return'';const s=(Date.now()-at)/1000;if(s<60)return'방금';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';return Math.floor(s/86400)+'일 전'}
 const byl=o=>o&&o.by?esc(o.by)+' · '+ago(o.at):'';
 function members(){const m=T.trip.members;return Array.isArray(m)?m:(m?Object.values(m):['엄마','아빠'])}
@@ -356,8 +362,8 @@ function miniCal(o){o=o||{};const ds_=days(),d=curDay(),t=today();if(!S.calM||S.
   let cells=calCells(m);if(o.fold){const i=cells.indexOf(d);const w=i>=0?Math.floor(i/7):0;cells=cells.slice(w*7,w*7+7)}
   let h=`<div class="mcal"><div class="mch"><b>${esc(mlabel(m))}</b>${o.fold?'':'<button data-cm="-1" aria-label="이전 달">‹</button><button data-cm="1" aria-label="다음 달">›</button>'}${o.full?'<button class="lnk" data-gocal>🗓️ 전체 달력</button>':''}</div><div class="mgr">`+WD.map((w,i)=>`<div class="wd ${i===0?'su':i===6?'sa':''}">${w}</div>`).join('');
   h+=cells.map(x=>{const i=ds_.indexOf(x),dw=pd(x).getDay(),out=!o.fold&&ym(x)!==m;const cls=['mc',dw===0?'su':dw===6?'sa':'',out?'out':'',i>=0?'trip':'',x===d?'on':'',x===t?'td':''].join(' ');
-    const n=i>=0?itemsOf(x).length:0;return i>=0?`<button class="${cls}" style="--dcol:${DCOL[i%DCOL.length]}" data-cd="${x}" title="${esc(dlabel(x))}"><span class="dn">${pd(x).getDate()}</span>${n?'<span class="dot"></span>':''}</button>`:`<div class="${cls}"><span class="dn">${pd(x).getDate()}</span></div>`}).join('');
-  h+='</div>'+(o.full?`<button class="fold" data-fold>${o.fold?'▾ 달력 펴기':'▴ 한 주만 보기'}</button>`:'')+'</div>';return h}
+    const n=i>=0?itemsOf(x).length:0;return i>=0?`<button class="${cls}" style="--dcol:${dcol(x)}" data-cd="${x}" title="${esc(dlabel(x))}"><span class="dn">${pd(x).getDate()}</span>${n?'<span class="dot"></span>':''}</button>`:`<div class="${cls}"><span class="dn">${pd(x).getDate()}</span></div>`}).join('');
+  h+='</div>'+aLegend()+(o.full?`<button class="fold" data-fold>${o.fold?'▾ 달력 펴기':'▴ 한 주만 보기'}</button>`:'')+'</div>';return h}
 function bindCal(root){root.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{S.day=b.dataset.cd;if(S.tab!=='cal'){S.tab='plan';L.tab='plan';saveL()}render();if(S.tab==='cal'){const c=document.querySelector('.fc.on');c&&c.scrollIntoView({block:'nearest',behavior:'smooth'})}else if(!WIDE)scrollTo(0,0)});
   root.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{S.calM=shiftM(S.calM,+b.dataset.cm);render()});
   root.querySelectorAll('[data-gocal]').forEach(b=>b.onclick=()=>{S.tab='cal';L.tab='cal';saveL();scrollTo(0,0);render()});
@@ -367,14 +373,14 @@ function rSide(){const el=$('#side');if(!WIDE){el.innerHTML='';return}
   el.innerHTML='<nav class="snav">'+tabs.map(([k,e,n])=>`<button data-st="${k}" class="${S.tab===k?'on':''}"><b>${e}</b>${n}</button>`).join('')+'</nav>'+(days().length?miniCal({}):'');
   el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.st;L.tab=S.tab;saveL();scrollTo(0,0);render()});bindCal(el)}
 function rCal(){const ds_=days();if(!ds_.length){$('#m').innerHTML='<div class="empty">📌 정보 탭에서 여행 날짜를 먼저 정해 주세요.</div>';return}
-  const d=curDay(),t=today(),mx=WIDE?4:2;let h='<div class="calp">'+(WIDE?'':'<button class="ab" data-back style="margin-bottom:8px">← 일정으로</button>');
+  const d=curDay(),t=today(),mx=WIDE?4:2;let h='<div class="calp">'+(WIDE?'':'<button class="ab" data-back style="margin-bottom:8px">← 일정으로</button>')+aLegend();
   for(const m of monthsOf()){h+=`<h2>${esc(mlabel(m))}</h2><div class="fcg">`+WD.map((w,i)=>`<div class="wd ${i===0?'su':i===6?'sa':''}">${w}</div>`).join('');
     let cc=calCells(m);const le=cc.indexOf(ds_[ds_.length-1]);if(le>=0)cc=cc.slice(0,Math.ceil((le+1)/7)*7);
     h+=cc.map(x=>{const inM=ym(x)===m,i=inM?ds_.indexOf(x):-1,dw=pd(x).getDay();const cls=['fc',dw===0?'su':dw===6?'sa':'',i>=0?'trip':'',x===d&&i>=0?'on':'',x===t?'td':''].join(' ');
       const dn=`<div class="dn">${inM?pd(x).getDate():''}${x===t&&inM?' <i>오늘</i>':''}</div>`;
       if(i<0)return`<div class="${cls}">${dn}</div>`;
       const its=itemsOf(x),dt=(T.trip.dayT||{})['d'+x.replace(/-/g,'')]||'',st=stayOn(x);
-      return`<div class="${cls}" style="--dcol:${DCOL[i%DCOL.length]}" data-fd="${x}" role="button" tabindex="0">${dn}${dt?`<div class="dt">${esc(dt)}</div>`:''}${st?`<div class="sty">🏨 ${esc(st[1].ti)}</div>`:''}`+
+      return`<div class="${cls}" style="--dcol:${dcol(x)}" data-fd="${x}" role="button" tabindex="0">${dn}${dt?`<div class="dt">${esc(dt)}</div>`:''}${st?`<div class="sty">🏨 ${esc(st[1].ti)}</div>`:''}`+
         its.slice(0,mx).map(([k,v])=>`<div class="fi">${v.t?`<b>${esc(v.t)}</b>`:''}${esc(v.ic||autoIc(v.ti||''))} ${esc(v.ti)}</div>`).join('')+(its.length>mx?`<div class="more">+${its.length-mx}개 더</div>`:'')+(its.length?`<span class="cnt">${its.length}</span>`:'')+'</div>'}).join('')+'</div>'}
   h+='<p class="note">날짜를 누르면 그날 일정으로 가요.</p></div>';$('#m').innerHTML=h;
   $$('[data-fd]').forEach(c=>{const go=()=>{S.day=c.dataset.fd;S.tab='plan';L.tab='plan';saveL();scrollTo(0,0);render()};c.onclick=go;c.onkeydown=e=>{if(e.key==='Enter')go()}});
