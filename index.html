@@ -236,7 +236,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
 <div class="toast" id="toast"><span id="toT"></span><button id="toB">되돌리기</button></div>
 <script>
 window.onerror=(m,s,l,c)=>{if(/^Script error/.test(m))return;const e=document.getElementById('err');e.style.display='block';e.textContent='⚠️ 오류가 났어요. 이 화면을 캡처해서 보내주세요.\n'+m+' ('+l+':'+c+')';setTimeout(()=>e.style.display='none',9000)};
-const APPVER='20261214b';
+const APPVER='20261214c';
 const DBR='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const DB=DBR+'family_trip/',IMGDB=DBR+'family_trip_img/';
 const LK='family_trip_v1';
@@ -634,8 +634,9 @@ $('#hMe').onclick=pickMe;$('#vgX').onclick=()=>$('#vg').classList.remove('on');$
  $('#fsM').onclick=()=>st(-.1);$('#fsP').onclick=()=>st(.1)}
 function hdh(){document.documentElement.style.setProperty('--hdh',$('.hd').offsetHeight+'px')}addEventListener('resize',hdh);setTimeout(hdh,50);
 function start(){const m=location.hash.match(/f=([a-z0-9]{10,16})/);CODE=m?m[1]:L.code;
-  if(!CODE){$('#trs').innerHTML='';$('#m').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="margin-top:0">🧳 우리 가족 여행</h2><p class="note">가족에게 받은 초대 링크로 들어오면 바로 열려요. 코드를 알면 넣어 주세요.</p><div class="addrow"><input id="cI" placeholder="여행 코드"><button id="cB">열기</button></div>${Object.keys(L.trips||{}).length?'<p class="note" style="margin-top:16px">열어 본 여행</p>'+Object.keys(L.trips).map(c=>`<button class="btn" data-go="${c}" style="width:100%;margin-bottom:6px">${esc(L.trips[c].ti)}</button>`).join(''):''}<p class="note" style="margin-top:16px">새 여행을 시작하려면</p><button class="btn p" id="nB" style="width:100%">＋ 새 여행 만들기</button></div>`;
+  if(!CODE){$('#trs').innerHTML='';$('#m').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="margin-top:0">🧳 우리 가족 여행</h2><p class="note">가족에게 받은 초대 링크로 들어오면 바로 열려요. 코드를 알면 넣어 주세요.</p><div class="addrow"><input id="cI" placeholder="여행 코드"><button id="cB">열기</button></div>${Object.keys(L.trips||{}).length?'<p class="note" style="margin-top:16px">열어 본 여행</p>'+Object.keys(L.trips).map(c=>{const ca=(L.cache||{})[c];const n=ca&&ca.items?Object.keys(ca.items).length:0;return `<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" data-go="${c}" style="flex:1;text-align:left">${esc(L.trips[c].ti)}<br><span class="note">일정 ${n}개 · 코드 ${c}</span></button><button class="btn" data-forget="${c}" aria-label="목록에서 빼기">✕</button></div>`}).join('')+'<p class="note">✕는 이 폰의 목록에서만 빼요. 여행 내용은 지워지지 않아요.</p>':''}<p class="note" style="margin-top:16px">새 여행을 시작하려면</p><button class="btn p" id="nB" style="width:100%">＋ 새 여행 만들기</button></div>`;
     $$('[data-go]').forEach(b=>b.onclick=()=>{location.hash='f='+b.dataset.go;start()});
+    $$('[data-forget]').forEach(b=>b.onclick=()=>{const k=b.dataset.forget;delete L.trips[k];if(L.cache)delete L.cache[k];saveL();start();toast('목록에서 뺐어요')});
     $('#cB').onclick=()=>{const c=$('#cI').value.trim().toLowerCase();if(/^[a-z0-9]{10,16}$/.test(c)){location.hash='f='+c;start()}else toast('코드를 다시 확인해 주세요')};
     $('#nB').onclick=()=>{const c=(uid()+uid()).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);location.hash='f='+c;CODE=c;L.code=c;T=emptyT();const s=today();T.trip={ti:'우리 가족 여행',start:s,end:s,members:['엄마','아빠']};put('trip',T.trip);start();setTimeout(editTrip,300)};return}
   L.code=CODE;saveL();if(location.hash!=='#f='+CODE)history.replaceState(null,'',location.pathname+'#f='+CODE);
