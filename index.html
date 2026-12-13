@@ -24,6 +24,7 @@ a{color:var(--sea)}
 .hd{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,#0f8b8d,#2bb3a3);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 2px 10px #0002}
 .hd1{display:flex;align-items:center;gap:8px}.fsz{display:flex;background:#ffffff2e;border-radius:99px;overflow:hidden;flex:none}.fsz button{color:#fff;font-weight:800;font-size:15px;padding:6px 10px;background:none;border:0}.fsz button+button{border-left:1px solid #ffffff55}
 .hd h1{margin:0;font-size:20px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.trs::-webkit-scrollbar{display:none}.trs:empty{display:none}.trs button{flex:none;border:0;border-radius:99px;padding:6px 12px;font-size:calc(13px*var(--fs));font-weight:700;background:#ffffff2e;color:#fff;white-space:nowrap}.trs button.on{background:#fff;color:#0f8b8d}
 .hd .sub{font-size:calc(13px*var(--fs));opacity:.9;margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .dd{background:#fff;color:var(--coral);font-weight:800;border-radius:99px;padding:2px 9px;font-size:calc(13px*var(--fs))}
 .pill{background:#ffffff2e;border-radius:99px;padding:6px 11px;font-size:14px;font-weight:700;white-space:nowrap}
@@ -218,6 +219,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
     <button class="pill" id="hShare">💬 초대</button>
   </div>
   <div class="sub" id="hS"></div>
+  <div class="trs" id="trs"></div>
 </header>
 <div class="lay"><aside class="side" id="side"></aside><main id="m"></main></div>
 <nav class="nav" id="nav">
@@ -234,7 +236,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px}
 <div class="toast" id="toast"><span id="toT"></span><button id="toB">되돌리기</button></div>
 <script>
 window.onerror=(m,s,l,c)=>{if(/^Script error/.test(m))return;const e=document.getElementById('err');e.style.display='block';e.textContent='⚠️ 오류가 났어요. 이 화면을 캡처해서 보내주세요.\n'+m+' ('+l+':'+c+')';setTimeout(()=>e.style.display='none',9000)};
-const APPVER='20261130c';
+const APPVER='20261214a';
 const DBR='https://matchmaker-28187-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const DB=DBR+'family_trip/',IMGDB=DBR+'family_trip_img/';
 const LK='family_trip_v1';
@@ -314,11 +316,19 @@ let rT;function rr(){clearTimeout(rT);rT=setTimeout(render,40)}
 function render(){if(!CODE)return;header();$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(S.tab==='cal'?'plan':S.tab)));
   const f={plan:rPlan,cal:rCal,map:rMap,places:rPlaces,pack:rPack,money:rMoney,info:rInfo}[S.tab]||rPlan;f();rSide()}
 function header(){const tr=T.trip;$('#hT').textContent=tr.ti||'우리 가족 여행';document.title=tr.ti||'우리 가족 여행';
+  rTrips();
   $('#hMe').textContent=(me()?'🙂 '+me():'🙂 누구?');
   let dd='';const ds_=days();if(ds_.length){const t=today(),a=pd(ds_[0]),n=pd(t);const diff=Math.round((a-n)/864e5);
     if(diff>0)dd='출발 D-'+diff;else if(diff===0)dd='오늘 출발! ✈️';else if(ds_.includes(t))dd='여행 '+(ds_.indexOf(t)+1)+'일째';else dd='다녀왔어요 💛'}
   $('#hS').innerHTML=(ds_.length?esc(dlabel(ds_[0]))+' ~ '+esc(dlabel(ds_[ds_.length-1])):'')+(dd?' <span class="dd">'+dd+'</span>':'')+' <span class="cl" id="cl"></span><span id="clT" style="font-size:calc(12px*var(--fs))"></span>';setCloud()}
 
+function rTrips(){L.trips=L.trips||{};for(const c in (L.cache||{})){const t=L.cache[c]&&L.cache[c].trip;if(t&&!L.trips[c])L.trips[c]={ti:t.ti||'여행',s:t.start||''}}
+  const tr=T.trip||{};const o=L.trips[CODE];if(!o||o.ti!==(tr.ti||'여행')||o.s!==(tr.start||'')){L.trips[CODE]={ti:tr.ti||'여행',s:tr.start||''};saveL()}
+  const ks=Object.keys(L.trips).sort((a,b)=>(L.trips[a].s||'').localeCompare(L.trips[b].s||''));const el=$('#trs');
+  if(ks.length<2){el.innerHTML='';hdh();return}
+  el.innerHTML=ks.map(c=>`<button data-tr="${c}" class="${c===CODE?'on':''}">${esc(L.trips[c].ti)}</button>`).join('')+'<button data-tr="+">＋</button>';
+  el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const c=b.dataset.tr;if(c==='+'){L.code='';CODE='';saveL();history.replaceState(null,'',location.pathname);start();return}if(c===CODE)return;S.tab='plan';location.hash='f='+c});
+  const on=el.querySelector('.on');on&&on.scrollIntoView({inline:'nearest',block:'nearest'});hdh()}
 /* 일정 */
 function curDay(){const ds_=days();if(S.day&&ds_.includes(S.day))return S.day;const t=today();S.day=ds_.includes(t)?t:ds_[0];return S.day}
 function itemsOf(d){return Object.entries(T.items).filter(([k,v])=>v&&v.d===d).sort((a,b)=>(a[1].t||'99:99').localeCompare(b[1].t||'99:99')||(a[1].o||a[1].at||0)-(b[1].o||b[1].at||0))}
@@ -625,7 +635,7 @@ $('#hMe').onclick=pickMe;$('#vgX').onclick=()=>$('#vg').classList.remove('on');$
  $('#fsM').onclick=()=>st(-.1);$('#fsP').onclick=()=>st(.1)}
 function hdh(){document.documentElement.style.setProperty('--hdh',$('.hd').offsetHeight+'px')}addEventListener('resize',hdh);setTimeout(hdh,50);
 function start(){const m=location.hash.match(/f=([a-z0-9]{10,16})/);CODE=m?m[1]:L.code;
-  if(!CODE){$('#m').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="margin-top:0">🧳 우리 가족 여행</h2><p class="note">가족에게 받은 초대 링크로 들어오면 바로 열려요. 코드를 알면 넣어 주세요.</p><div class="addrow"><input id="cI" placeholder="여행 코드"><button id="cB">열기</button></div><p class="note" style="margin-top:16px">새 여행을 시작하려면</p><button class="btn p" id="nB" style="width:100%">＋ 새 여행 만들기</button></div>`;
+  if(!CODE){$('#trs').innerHTML='';$('#m').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="margin-top:0">🧳 우리 가족 여행</h2><p class="note">가족에게 받은 초대 링크로 들어오면 바로 열려요. 코드를 알면 넣어 주세요.</p><div class="addrow"><input id="cI" placeholder="여행 코드"><button id="cB">열기</button></div><p class="note" style="margin-top:16px">새 여행을 시작하려면</p><button class="btn p" id="nB" style="width:100%">＋ 새 여행 만들기</button></div>`;
     $('#cB').onclick=()=>{const c=$('#cI').value.trim().toLowerCase();if(/^[a-z0-9]{10,16}$/.test(c)){location.hash='f='+c;start()}else toast('코드를 다시 확인해 주세요')};
     $('#nB').onclick=()=>{const c=(uid()+uid()).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);location.hash='f='+c;CODE=c;L.code=c;T=emptyT();const s=today();T.trip={ti:'우리 가족 여행',start:s,end:s,members:['엄마','아빠']};put('trip',T.trip);start();setTimeout(editTrip,300)};return}
   L.code=CODE;saveL();if(location.hash!=='#f='+CODE)history.replaceState(null,'',location.pathname+'#f='+CODE);
