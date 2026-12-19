@@ -322,9 +322,9 @@ function header(){const tr=T.trip;$('#hT').textContent=tr.ti||'우리 가족 여
     if(diff>0)dd='출발 D-'+diff;else if(diff===0)dd='오늘 출발! ✈️';else if(ds_.includes(t))dd='여행 '+(ds_.indexOf(t)+1)+'일째';else dd='다녀왔어요 💛'}
   $('#hS').innerHTML=(ds_.length?esc(dlabel(ds_[0]))+' ~ '+esc(dlabel(ds_[ds_.length-1])):'')+(dd?' <span class="dd">'+dd+'</span>':'')+' <span class="cl" id="cl"></span><span id="clT" style="font-size:calc(12px*var(--fs))"></span>';setCloud()}
 
-function rTrips(){if(!CODE)return;L.trips=L.trips||{};delete L.trips[''];for(const c in (L.cache||{})){const t=L.cache[c]&&L.cache[c].trip;if(t&&!L.trips[c])L.trips[c]={ti:t.ti||'여행',s:t.start||''}}
-  const tr=T.trip||{};const o=L.trips[CODE];if(!o||o.ti!==(tr.ti||'여행')||o.s!==(tr.start||'')){L.trips[CODE]={ti:tr.ti||'여행',s:tr.start||''};saveL()}
-  const ks=Object.keys(L.trips).sort((a,b)=>(L.trips[a].s||'').localeCompare(L.trips[b].s||''));const el=$('#trs');
+function rTrips(){if(!CODE)return;L.trips=L.trips||{};delete L.trips[''];for(const c in (L.cache||{})){const t=L.cache[c]&&L.cache[c].trip;if(t&&(!L.trips[c]||L.trips[c].e===undefined))L.trips[c]={ti:t.ti||'여행',s:t.start||'',e:t.end||t.start||''}}
+  const tr=T.trip||{};const o=L.trips[CODE];if(!o||o.ti!==(tr.ti||'여행')||o.s!==(tr.start||'')||o.e!==(tr.end||tr.start||'')){L.trips[CODE]={ti:tr.ti||'여행',s:tr.start||'',e:tr.end||tr.start||''};saveL()}
+  const ks=tripOrder();const el=$('#trs');
   el.innerHTML=ks.map(c=>`<button data-tr="${c}" class="${c===CODE?'on':''}">${esc(L.trips[c].ti)}</button>`).join('')+'<button data-tr="+">＋ 다른 여행</button>';
   el.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const c=b.dataset.tr;if(c==='+'){L.code='';CODE='';saveL();history.replaceState(null,'',location.pathname);start();return}if(c===CODE)return;S.tab='plan';location.hash='f='+c});
   const on=el.querySelector('.on');on&&on.scrollIntoView({inline:'nearest',block:'nearest'});hdh()}
@@ -633,7 +633,15 @@ $('#hMe').onclick=pickMe;$('#vgX').onclick=()=>$('#vg').classList.remove('on');$
  const st=d=>{fs=Math.round(Math.min(1.8,Math.max(1,fs+d))*10)/10;try{localStorage.setItem('ft_fs2',fs)}catch(e){}ap();if(S.tab==='map')render();toast('글자 크기 '+Math.round(fs*100)+'%')};
  $('#fsM').onclick=()=>st(-.1);$('#fsP').onclick=()=>st(.1)}
 function hdh(){document.documentElement.style.setProperty('--hdh',$('.hd').offsetHeight+'px')}addEventListener('resize',hdh);setTimeout(hdh,50);
-function start(){const m=location.hash.match(/f=([a-z0-9]{10,16})/);CODE=m?m[1]:L.code;
+// 다가오는(또는 진행 중인) 여행이 앞, 끝난 여행은 뒤(최근 것부터)
+function tripOrder(){const t=today(),tr=L.trips||{},ks=Object.keys(tr).filter(Boolean);const up=c=>(tr[c].e||tr[c].s||'')>=t;
+  return ks.sort((a,b)=>{const ua=up(a),ub=up(b);if(ua!==ub)return ua?-1:1;return ua?(tr[a].s||'').localeCompare(tr[b].s||''):(tr[b].s||'').localeCompare(tr[a].s||'')})}
+// 홈 화면 앱을 처음 켰을 때: 열린 여행이 이미 끝났고 다가오는 여행이 있으면 그 여행을 먼저 보여 줌
+let BOOT=true;
+function bootPick(c){if(!BOOT)return c;BOOT=false;const sa=(matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;const m=location.hash.match(/f=([a-z0-9]{10,16})/);
+  if(m&&!sa)return c;const tr=L.trips||{},t=today();if(!c||!tr[c])return c;if((tr[c].e||tr[c].s||'9')>=t)return c;
+  const nx=tripOrder().find(k=>(tr[k].e||tr[k].s||'')>=t);return nx||c}
+function start(){const m=location.hash.match(/f=([a-z0-9]{10,16})/);CODE=bootPick(m?m[1]:L.code);if(m&&CODE!==m[1])history.replaceState(null,'',location.pathname+'#f='+CODE);
   if(!CODE){$('#trs').innerHTML='';$('#hT').textContent='우리 가족 여행';$('#hS').innerHTML='';if(L.trips)delete L.trips[''];$('#m').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="margin-top:0">🧳 우리 가족 여행</h2><p class="note">가족에게 받은 초대 링크로 들어오면 바로 열려요. 코드를 알면 넣어 주세요.</p><div class="addrow"><input id="cI" placeholder="여행 코드"><button id="cB">열기</button></div>${Object.keys(L.trips||{}).filter(Boolean).length?'<p class="note">👇 아래 여행 이름을 누르면 그 여행으로 돌아가요.</p>':''}${Object.keys(L.trips||{}).length?'<p class="note" style="margin-top:16px">열어 본 여행</p>'+Object.keys(L.trips).map(c=>{const ca=(L.cache||{})[c];const n=ca&&ca.items?Object.keys(ca.items).length:0;return `<div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn" data-go="${c}" style="flex:1;text-align:left">${esc(L.trips[c].ti)}<br><span class="note">일정 ${n}개 · 코드 ${c}</span></button><button class="btn" data-forget="${c}" aria-label="목록에서 빼기" style="flex:none;width:52px;padding:0">✕</button></div>`}).join('')+'<p class="note">✕는 이 폰의 목록에서만 빼요. 여행 내용은 지워지지 않아요.</p>':''}<p class="note" style="margin-top:16px">새 여행을 시작하려면</p><button class="btn p" id="nB" style="width:100%">＋ 새 여행 만들기</button></div>`;
     $$('[data-go]').forEach(b=>b.onclick=()=>{location.hash='f='+b.dataset.go;start()});
     $$('[data-forget]').forEach(b=>b.onclick=()=>{const k=b.dataset.forget;delete L.trips[k];if(L.cache)delete L.cache[k];saveL();start();toast('목록에서 뺐어요')});
